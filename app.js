@@ -95,8 +95,8 @@ function drawScene(c,scene,t,staticMode=false){let x=c.getContext("2d"),W=c.widt
  // layered hills
  for(let k=0;k<3;k++){x.fillStyle=["#0a1827","#102b38","#17434a"][k];x.beginPath();x.moveTo(0,H*.68+k*35);for(let xx=0;xx<=W+20;xx+=20){let yy=H*(.68+k*.105)+Math.sin(xx/W*7+k*2+scene.index)*H*.035;x.lineTo(xx,yy)}x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fill()}
  // Character cue: render the requested animal instead of a generic smiley face.
- let cx=W*(.28+progress*.39),cy=H*.65+Math.sin(progress*Math.PI*2)*H*.025,r=Math.min(W,H)*.13;
- x.fillStyle="#111827";x.globalAlpha=.22;x.beginPath();x.ellipse(cx,cy+r*.72,r*.78,r*.2,0,0,Math.PI*2);x.fill();x.globalAlpha=1;
+ let cx=W*(.28+progress*.39),cy=H*.55+Math.sin(progress*Math.PI*2)*H*.012,r=Math.min(W,H)*.13;
+ x.fillStyle="#111827";x.globalAlpha=.22;x.beginPath();x.ellipse(cx,cy+r*1.30,r*.78,r*.2,0,0,Math.PI*2);x.fill();x.globalAlpha=1;
  drawCharacter(x,cx,cy,r,progress,scene);
  // Render up to two additional detected characters so prompts with a group are represented.
  const cast=(scene.characterList||[]).slice(1,3);
