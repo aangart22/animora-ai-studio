@@ -11,8 +11,8 @@ function drawCharacter(x,cx,cy,r,phase,scene){
  const mode=scene.motionMode||"auto";
  const quadruped=type==="animal" && mode!=="two";
  const walk=Math.sin(phase*Math.PI*4);
- const stride=walk*r*.30;
- const bounce=Math.abs(Math.sin(phase*Math.PI*4))*r*.035;
+ const stride=walk*r*.52;
+ const bounce=Math.abs(Math.sin(phase*Math.PI*6))*r*.075;
  const name=(scene.characterEmoji||"").trim();
  const palette={
   "🐿️":["#b96e32","#e7a66b"],"🐈":["#d38b52","#f2d4ad"],"🐕":["#a66b3f","#e5c39c"],
