@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<meta name="description" content="ANIMORA AI STUDIO — create animated stories from your ideas.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Animora">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-512.png"><title>ANIMORA AI STUDIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+ <div class="brand"><div class="brand-mark">A</div><div><b>ANIMORA</b><small>AI STUDIO</small></div></div>
+ <div class="workspace"><span class="avatar">A</span><div><b>Personal workspace</b><small>Free studio</small></div><span class="chev">⌄</span></div>
+ <p class="nav-label">WORKSPACE</p>
+ <nav>
+  <button class="nav-item active" data-page="create"><span>✦</span> Create video</button>
+  <button class="nav-item" data-page="projects"><span>▤</span> My projects</button>
+  <button class="nav-item" data-page="guide"><span>◈</span> Quick guide</button>
+ </nav>
+ <div class="side-bottom"><div class="plan-card"><div class="plan-icon">✧</div><b>Creator mode</b><p>Browser-based studio. No credit system.</p><span class="plan-pill">FREE WORKSPACE</span></div><div class="profile"><div class="avatar">U</div><div><b>Your account</b><small>Local session</small></div><span class="dots">•••</span></div></div>
+</aside>
+<main class="main">
+ <header class="topbar"><div class="crumb">Studio <span>/</span> <b id="crumb-current">Create video</b></div><div class="top-actions"><span class="status-dot"></span><span>All changes saved locally</span><button class="install-btn" id="installBtn" hidden>＋ Install app</button><button class="help-btn" id="helpBtn">? Help</button></div></header>
+ <section id="createPage" class="page">
+  <div class="hero"><div><div class="eyebrow"><span class="spark">✦</span> YOUR CREATIVE AI WORKSPACE</div><h1>Turn your ideas into<br><span>moving stories.</span></h1><p>Describe an idea. Animora will shape it into scenes, motion and a video you can export.</p></div><div class="hero-orb"><div class="orb-inner">✧</div><i></i><i></i><i></i></div></div>
+  <div class="creator-grid">
+   <section class="panel prompt-panel">
+    <div class="panel-head"><div><span class="step">01</span><b>Describe your video</b></div><span class="tiny-badge">AI ASSISTANT</span></div>
+    <label for="prompt">What should Animora create?</label>
+    <textarea id="prompt" placeholder="Contoh: Seekor rubah kecil menjelajahi hutan ajaib saat matahari terbit. Suasana hangat, sinematik, penuh keajaiban...">Seekor rubah kecil menjelajahi hutan ajaib saat matahari terbit. Suasana hangat, sinematik, penuh keajaiban.</textarea>
+    <div class="prompt-footer"><span id="charCount">0 / 1000</span><button class="text-btn" id="clearPrompt">Clear</button></div>
+    <div class="field-row">
+     <div class="field"><label for="styleSelect">Visual style</label><select id="styleSelect"><option value="cinematic">Cinematic 3D</option><option value="cartoon">2D Cartoon</option><option value="anime">Anime</option><option value="storybook">Storybook</option><option value="minimal">Minimal motion</option></select></div>
+     <div class="field"><label for="ratioSelect">Aspect ratio</label><select id="ratioSelect"><option value="16:9">Landscape · 16:9</option><option value="9:16">Portrait · 9:16</option><option value="1:1">Square · 1:1</option></select></div>
+    </div>
+    <div class="field-row">
+     <div class="field"><label for="durationSelect">Duration</label><select id="durationSelect"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></div>
+     <div class="field"><label for="sceneSelect">Number of scenes</label><select id="sceneSelect"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
+    </div>
+    <div class="asset-row">
+      <label class="upload-btn" for="imageUpload">▧ Add reference image</label>
+      <input id="imageUpload" type="file" accept="image/*" hidden>
+      <span id="imageStatus">Optional · image-to-motion</span>
+    </div>
+    <button class="generate-btn" id="generateBtn"><span>✦</span> Generate storyboard <span class="arrow">→</span></button>
+    <div class="extra-actions"><button class="text-btn" id="voiceBtn">◖ Play AI narration</button><button class="text-btn" id="saveJsonBtn">↓ Save project JSON</button></div>
+    <p class="micro-note">Local browser renderer · no credits · no API key. Image motion and device voice included.</p>
+   </section>
+   <section class="panel preview-panel">
+    <div class="panel-head"><div><span class="step">02</span><b>Live preview</b></div><span class="live-tag"><i></i> LIVE CANVAS</span></div>
+    <div class="preview-wrap"><canvas id="preview" width="1280" height="720"></canvas><div class="preview-overlay" id="emptyOverlay"><div class="play-symbol">▶</div><b>Your story starts here</b><span>Generate a storyboard to preview your animation</span></div></div>
+    <div class="preview-controls"><button id="playBtn" class="round-btn" title="Play">▶</button><div class="timeline"><div class="timeline-track"><div id="progress" class="timeline-progress"></div></div><div class="time-labels"><span id="currentTime">00:00</span><span id="totalTime">00:30</span></div></div><button id="restartBtn" class="icon-btn" title="Restart">↺</button></div>
+    <div class="preview-foot"><span><i class="green-dot"></i> Browser renderer ready</span><span id="renderInfo">1280 × 720</span></div>
+   </section>
+  </div>
+  <section class="panel storyboard-panel">
+   <div class="panel-head"><div><span class="step">03</span><b>Storyboard</b><small id="sceneCountLabel">No scenes yet</small></div><div><button class="text-btn" id="regenerateBtn">↻ Regenerate</button><button class="text-btn" id="addSceneBtn">＋ Add scene</button></div></div>
+   <div id="storyboard" class="storyboard-empty"><div class="empty-icon">▧</div><b>Your scenes will appear here</b><span>Write a prompt and generate your first storyboard.</span></div>
+  </section>
+  <div class="export-row"><div><b>Ready to bring it to life?</b><span>Preview your scenes, then export your animation.</span></div><button class="export-btn" id="exportBtn" disabled>↓ Export video</button></div>
+ </section>
+ <section id="projectsPage" class="page hidden"><div class="page-title"><div class="eyebrow">YOUR WORKSPACE</div><h2>My projects</h2><p>Your saved storyboards on this device.</p></div><div id="projectsList" class="projects-list"></div></section>
+ <section id="guidePage" class="page hidden"><div class="page-title"><div class="eyebrow">GETTING STARTED</div><h2>Quick guide</h2><p>Make your first animated story in a few steps.</p></div><div class="guide-grid"><article class="panel guide-card"><span>01</span><h3>Describe an idea</h3><p>Write the subject, setting, mood and action. Specific prompts make stronger storyboards.</p></article><article class="panel guide-card"><span>02</span><h3>Generate scenes</h3><p>Animora turns your description into editable scenes with motion, captions and transitions.</p></article><article class="panel guide-card"><span>03</span><h3>Preview & export</h3><p>Play the animation and export a WebM video. Most modern browsers can play it directly.</p></article></div><div class="panel note-panel"><b>About the hybrid engine</b><p>Versi ini memakai browser renderer, scene generator, image-to-motion sederhana, dan text-to-speech bawaan perangkat. Ini bukan model text-to-video fotorealistik. Generasi video AI penuh membutuhkan model dan GPU; layanan gratis dapat memiliki antrean, batas pemakaian, atau perubahan ketentuan.</p></div></section>
+ <footer>© 2026 ANIMORA AI STUDIO <span>Made for creators · Mobile-ready</span></footer>
+</main>
+</div>
+<nav class="mobile-nav" aria-label="Navigasi utama">
+ <button class="mobile-nav-item active" data-page="create"><span>✦</span><small>Create</small></button>
+ <button class="mobile-nav-item" data-page="projects"><span>▤</span><small>Projects</small></button>
+ <button class="mobile-nav-item" data-page="guide"><span>◈</span><small>Guide</small></button>
+</nav>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body></html>
