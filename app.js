@@ -3,29 +3,21 @@ let scenes=[],duration=30,playing=false,startAt=0,elapsed=0,raf=0,projectName="U
 const palettes={cinematic:["#102d39","#235c63","#e7a86b"],cartoon:["#254d72","#46a5a0","#ffcf70"],anime:["#26325e","#695d9e","#f6a6ae"],storybook:["#435b50","#9ba77a","#f1c58a"],minimal:["#202a42","#536a86","#9bcac6"]};
 function toast(msg){let t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2400)}
 function wordsFromPrompt(p){return p.replace(/[.,!?]/g,"").split(/\s+/).filter(Boolean)}
-function makeScenes(prompt,count,style){let w=wordsFromPrompt(prompt),subject=w.slice(0,6).join(" ")||"A curious little character";let chunks=prompt.split(/[.!?]+/).map(s=>s.trim()).filter(Boolean);let actions=["Establishing shot","The journey begins","A surprising discovery","A moment of action","A quiet reflection","A hopeful ending"];let places=["Wide cinematic view","The camera slowly moves closer","A new detail comes into view","The scene becomes more dynamic","A gentle emotional moment","A beautiful final frame"];const animalMap=[[/tupai|squirrel/i,"🐿️"],[/kucing|cat/i,"🐈"],[/anjing|dog/i,"🐕"],[/kelinci|rabbit|bunny/i,"🐇"],[/burung|bird/i,"🐦"],[/rubah|fox/i,"🦊"],[/beruang|bear/i,"🐻"],[/singa|lion/i,"🦁"],[/gajah|elephant/i,"🐘"],[/kupu.?kupu|butterfly/i,"🦋"]];let characterEmoji=(animalMap.find(([re])=>re.test(prompt))||[])[1]||"✨";return Array.from({length:count},(_,i)=>({title:["The beginning","Into the unknown","A discovery","The big moment","A new chapter","The ending"][i]||`Scene ${i+1}`,caption:chunks[i]||actions[i%actions.length],description:`${subject}. ${chunks[i]||places[i%places.length]}. Keep the same main character and visual identity throughout.`,style,index:i,palette:palettes[style]||palettes.cinematic,image:imageAsset,characterEmoji,motionMode:$("#motionMode")?.value||"natural",background:$("#backgroundSelect")?.value||"forest",customBackground:$("#customBackground")?.value?.trim()||""}))}
-function drawSquirrel(x,cx,cy,r,phase,mode){
- const walk=Math.sin(phase*Math.PI*4),bounce=Math.abs(Math.sin(phase*Math.PI*4))*r*.07;
- x.save();x.translate(cx,cy-bounce);x.rotate(mode==="human"?walk*.035:walk*.025);
- // fluffy curved tail
- x.fillStyle="#b96d32";x.beginPath();x.ellipse(-r*.62,-r*.28,r*.48,r*.66,-.65+walk*.12,0,Math.PI*2);x.fill();
- x.fillStyle="#e6a05a";x.beginPath();x.ellipse(-r*.65,-r*.3,r*.29,r*.43,-.65+walk*.12,0,Math.PI*2);x.fill();
- // body and head
- x.fillStyle="#bd7439";x.beginPath();x.ellipse(0,r*.12,r*.43,r*.62,0,0,Math.PI*2);x.fill();
- x.fillStyle="#f2c18a";x.beginPath();x.ellipse(r*.05,r*.25,r*.24,r*.39,0,0,Math.PI*2);x.fill();
- x.fillStyle="#c47a3d";x.beginPath();x.arc(r*.1,-r*.53,r*.43,0,Math.PI*2);x.fill();
- // ears
- for(const side of [-1,1]){x.fillStyle="#b96d32";x.beginPath();x.moveTo(r*.1+side*r*.25,-r*.78);x.lineTo(r*.1+side*r*.48,-r*1.18);x.lineTo(r*.1+side*r*.5,-r*.62);x.fill();x.fillStyle="#f5b4a2";x.beginPath();x.moveTo(r*.1+side*r*.3,-r*.8);x.lineTo(r*.1+side*r*.42,-r*1.02);x.lineTo(r*.1+side*r*.43,-r*.72);x.fill()}
- // face
- x.fillStyle="#241a19";x.beginPath();x.arc(r*.27,-r*.57,r*.045,0,Math.PI*2);x.fill();x.beginPath();x.arc(r*.48,-r*.39,r*.055,0,Math.PI*2);x.fill();
- x.fillStyle="#f5d3b0";x.beginPath();x.ellipse(r*.43,-r*.34,r*.18,r*.12,0,0,Math.PI*2);x.fill();
- // limbs: biped or quadruped gait
- x.strokeStyle="#a45d2d";x.lineWidth=r*.13;x.lineCap="round";
- if(mode==="human"){
-  for(const side of [-1,1]){let swing=walk*side;x.beginPath();x.moveTo(-r*.1+side*r*.13,r*.48);x.lineTo(-r*.12+side*r*.2+swing*r*.25,r*.95);x.stroke();x.beginPath();x.moveTo(-r*.08+side*r*.15,-r*.05);x.lineTo(-r*.18+side*r*.15-swing*r*.25,r*.25);x.stroke()}
- }else{
-  for(const side of [-1,1]){let swing=walk*side;x.beginPath();x.moveTo(-r*.2+side*r*.22,r*.35);x.lineTo(-r*.25+swing*r*.25+side*r*.22,r*.72);x.stroke();x.beginPath();x.moveTo(r*.2+side*r*.12,r*.32);x.lineTo(r*.24-swing*r*.25+side*r*.12,r*.72);x.stroke()}
- }
+function makeScenes(prompt,count,style){let w=wordsFromPrompt(prompt),subject=w.slice(0,6).join(" ")||"A curious little character";let chunks=prompt.split(/[.!?]+/).map(s=>s.trim()).filter(Boolean);let actions=["Establishing shot","The journey begins","A surprising discovery","A moment of action","A quiet reflection","A hopeful ending"];let places=["Wide cinematic view","The camera slowly moves closer","A new detail comes into view","The scene becomes more dynamic","A gentle emotional moment","A beautiful final frame"];const characterMap=[
+ [/tupai|squirrel/i,"🐿️","animal"],[/kucing|cat/i,"🐈","animal"],[/anjing|dog/i,"🐕","animal"],[/kelinci|rabbit|bunny/i,"🐇","animal"],[/burung|bird|elang|eagle|owl|burung hantu/i,"🦜","animal"],[/rubah|fox/i,"🦊","animal"],[/beruang|bear/i,"🐻","animal"],[/singa|lion/i,"🦁","animal"],[/harimau|tiger/i,"🐯","animal"],[/gajah|elephant/i,"🐘","animal"],[/kupu.?kupu|butterfly/i,"🦋","animal"],[/monyet|monkey/i,"🐒","animal"],[/kuda|horse/i,"🐎","animal"],[/sapi|cow/i,"🐄","animal"],[/domba|sheep/i,"🐑","animal"],[/kambing|goat/i,"🐐","animal"],[/babi|pig/i,"🐖","animal"],[/ayam|chicken|rooster/i,"🐓","animal"],[/bebek|duck/i,"🦆","animal"],[/ikan|fish/i,"🐠","animal"],[/lumba.?lumba|dolphin/i,"🐬","animal"],[/paus|whale/i,"🐳","animal"],[/penyu|kura.?kura|turtle/i,"🐢","animal"],[/ular|snake/i,"🐍","animal"],[/katak|frog/i,"🐸","animal"],[/rusa|deer/i,"🦌","animal"],[/panda/i,"🐼","animal"],[/koala/i,"🐨","animal"],[/serigala|wolf/i,"🐺","animal"],[/kelelawar|bat/i,"🦇","animal"],[/manusia|orang|pria|wanita|laki.?laki|perempuan|anak|ayah|ibu|human|person|man|woman|boy|girl/i,"🧑","human"]
+];let match=characterMap.find(([re])=>re.test(prompt));let characterEmoji=match?.[1]||"🧑";let characterType=match?.[2]||"human";return Array.from({length:count},(_,i)=>({title:["The beginning","Into the unknown","A discovery","The big moment","A new chapter","The ending"][i]||`Scene ${i+1}`,caption:chunks[i]||actions[i%actions.length],description:`${subject}. ${chunks[i]||places[i%places.length]}. Keep the same main character and visual identity throughout.`,style,index:i,palette:palettes[style]||palettes.cinematic,image:imageAsset,characterEmoji,characterType,motionMode:$("#motionMode")?.value||"auto",background:$("#backgroundSelect")?.value||"forest",customBackground:$("#customBackground")?.value?.trim()||""}))}
+function drawCharacter(x,cx,cy,r,phase,scene){
+ const mode=scene.motionMode||"auto",type=scene.characterType||"human",emoji=scene.characterEmoji||"🧑";
+ const walk=Math.sin(phase*Math.PI*4),bounce=Math.abs(Math.sin(phase*Math.PI*4))*r*.08;
+ x.save();x.translate(cx,cy-bounce);
+ if(mode==="four"&&type==="animal"){x.rotate(walk*.06)}
+ else{x.rotate(walk*.025)}
+ // A clear, animated character marker; body bob and sway make the motion visible.
+ x.textAlign="center";x.textBaseline="middle";
+ const bob=mode==="four"&&type==="animal"?r*.02:0;
+ x.font=`${Math.round(r*2.5)}px "Noto Color Emoji","Apple Color Emoji",sans-serif`;
+ x.fillText(emoji,0,-bob);
+ // Ground shadow follows the character
  x.restore();
 }
 function drawScene(c,scene,t,staticMode=false){let x=c.getContext("2d"),W=c.width,H=c.height,p=scene?.palette||palettes.cinematic,progress=staticMode?.5:((t%1)+1)%1;let g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,p[0]);g.addColorStop(1,p[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -48,7 +40,7 @@ function drawScene(c,scene,t,staticMode=false){let x=c.getContext("2d"),W=c.widt
  // Character cue: render the requested animal instead of a generic smiley face.
  let cx=W*(.28+progress*.39),cy=H*.65+Math.sin(progress*Math.PI*2)*H*.025,r=Math.min(W,H)*.13;
  x.fillStyle="#111827";x.globalAlpha=.22;x.beginPath();x.ellipse(cx,cy+r*.72,r*.78,r*.2,0,0,Math.PI*2);x.fill();x.globalAlpha=1;
- drawSquirrel(x,cx,cy,r,progress,scene.motionMode||"natural");
+ drawCharacter(x,cx,cy,r,progress,scene);
  // title panel
  x.fillStyle="#07101dcc";x.fillRect(W*.055,H*.76,W*.89,H*.17);x.fillStyle="#fff";x.font=`600 ${Math.round(H*.047)}px DM Sans`;x.fillText(scene.caption,W*.085,H*.835);x.fillStyle="#d5e1ee";x.font=`${Math.round(H*.022)}px DM Sans`;x.fillText(scene.title.toUpperCase(),W*.085,H*.885);
 }
