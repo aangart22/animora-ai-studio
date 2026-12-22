@@ -49,3 +49,47 @@ const originalShowPage=showPage;
 showPage=function(page){originalShowPage(page);activateNav(page)};
 $("#ratioSelect").addEventListener("change",()=>{setCanvasRatio();if(scenes.length)drawScene(canvas,currentScene()||scenes[0],.5,true)});
 $("#generateBtn").onclick=buildStoryboard;$("#regenerateBtn").onclick=buildStoryboard;$("#playBtn").onclick=play;$("#restartBtn").onclick=()=>{elapsed=0;playing=false;cancelAnimationFrame(raf);$("#playBtn").textContent="▶";if(scenes.length){drawScene(canvas,scenes[0],0,true);$("#progress").style.width="0%";$("#currentTime").textContent="00:00"}};$("#exportBtn").onclick=exportVideo;$("#clearPrompt").onclick=()=>{$("#prompt").value="";updateCount()};$("#prompt").addEventListener("input",updateCount);function updateCount(){$("#charCount").textContent=$("#prompt").value.length+" / 1000"}document.querySelectorAll(".nav-item").forEach(b=>b.onclick=()=>showPage(b.dataset.page));$("#helpBtn").onclick=()=>showPage("guide");updateCount();setCanvasRatio();drawScene(canvas,{palette:palettes.cinematic,index:0,caption:"Your story starts here",title:"ANIMORA AI STUDIO"},.5,true);
+
+/* Real AI video generation through the secure Vercel API proxy. */
+(function setupRealAiEngine(){
+ const button=document.getElementById("aiGenerateBtn");
+ if(!button)return;
+ const status=document.getElementById("aiEngineStatus");
+ const quoteText=document.getElementById("aiEngineQuote");
+ const video=document.getElementById("aiVideoResult");
+ const download=document.getElementById("aiVideoDownload");
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ async function callApi(payload){
+  const response=await fetch("/api/shotstack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json().catch(()=>({error:"Respons server tidak terbaca."}));
+  if(!response.ok)throw new Error(data.error||data.message||("Server error "+response.status));
+  return data;
+ }
+ button.addEventListener("click",async()=>{
+  const prompt=document.getElementById("prompt")?.value.trim();
+  if(!prompt){status.textContent="Tulis ide video terlebih dahulu.";return;}
+  button.disabled=true;button.textContent="Memeriksa biaya…";quoteText.textContent="";status.textContent="Meminta estimasi biaya dari layanan AI…";
+  try{
+   const ratio=document.getElementById("ratioSelect")?.value||"16:9";
+   const quote=await callApi({action:"quote",prompt,length:5,ratio});
+   const credits=Number(quote.credits);
+   if(!Number.isFinite(credits))throw new Error("Layanan tidak mengembalikan estimasi biaya.");
+   quoteText.textContent="Estimasi: "+credits.toFixed(3)+" kredit untuk klip 5 detik. Kredit percobaan terbatas dan pembuatan AI memakai kredit.";
+   if(!window.confirm("Estimasi "+credits.toFixed(3)+" kredit untuk 1 klip AI 5 detik. Lanjutkan?")){status.textContent="Dibatalkan. Tidak ada kredit yang digunakan.";return;}
+   button.textContent="Mengirim pekerjaan…";status.textContent="Mengirim prompt ke mesin AI…";
+   const job=await callApi({action:"generate",prompt,length:5,ratio});
+   if(job.status==="done"&&job.url){video.src=job.url;video.style.display="block";download.href=job.url;download.style.display="inline-block";status.textContent="Video AI selesai dibuat." ;return;}
+   if(!job.id)throw new Error(job.error||"ID pekerjaan tidak diterima.");
+   status.textContent="AI sedang membuat video. Ini dapat memerlukan beberapa menit…";
+   for(let attempt=0;attempt<45;attempt++){
+    await wait(8000);
+    const result=await callApi({action:"status",jobId:job.id});
+    if(result.status==="done"&&result.url){video.src=result.url;video.style.display="block";download.href=result.url;download.style.display="inline-block";status.textContent="Video AI selesai dibuat.";return;}
+    if(result.status==="failed")throw new Error(result.error||"Generasi video gagal.");
+    status.textContent="AI masih memproses video… ("+(attempt+1)+"/45)";
+   }
+   status.textContent="Pekerjaan masih diproses. Coba lagi periksa beberapa saat kemudian.";
+  }catch(error){status.textContent="Belum berhasil: "+error.message;}
+  finally{button.disabled=false;button.textContent="✦ Generate real AI video";}
+ });
+})();
