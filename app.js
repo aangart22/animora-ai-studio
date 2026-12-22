@@ -5,7 +5,7 @@ function toast(msg){let t=$("#toast");t.textContent=msg;t.classList.add("show");
 function wordsFromPrompt(p){return p.replace(/[.,!?]/g,"").split(/\s+/).filter(Boolean)}
 function makeScenes(prompt,count,style){let w=wordsFromPrompt(prompt),subject=w.slice(0,6).join(" ")||"A curious little character";let chunks=prompt.split(/[.!?]+/).map(s=>s.trim()).filter(Boolean);let actions=["Establishing shot","The journey begins","A surprising discovery","A moment of action","A quiet reflection","A hopeful ending"];let places=["Wide cinematic view","The camera slowly moves closer","A new detail comes into view","The scene becomes more dynamic","A gentle emotional moment","A beautiful final frame"];const characterMap=[
  [/tupai|squirrel/i,"🐿️","animal"],[/kucing|cat/i,"🐈","animal"],[/anjing|dog/i,"🐕","animal"],[/kelinci|rabbit|bunny/i,"🐇","animal"],[/burung|bird|elang|eagle|owl|burung hantu/i,"🦜","animal"],[/rubah|fox/i,"🦊","animal"],[/beruang|bear/i,"🐻","animal"],[/singa|lion/i,"🦁","animal"],[/harimau|tiger/i,"🐯","animal"],[/gajah|elephant/i,"🐘","animal"],[/kupu.?kupu|butterfly/i,"🦋","animal"],[/monyet|monkey/i,"🐒","animal"],[/kuda|horse/i,"🐎","animal"],[/sapi|cow/i,"🐄","animal"],[/domba|sheep/i,"🐑","animal"],[/kambing|goat/i,"🐐","animal"],[/babi|pig/i,"🐖","animal"],[/ayam|chicken|rooster/i,"🐓","animal"],[/bebek|duck/i,"🦆","animal"],[/ikan|fish/i,"🐠","animal"],[/lumba.?lumba|dolphin/i,"🐬","animal"],[/paus|whale/i,"🐳","animal"],[/penyu|kura.?kura|turtle/i,"🐢","animal"],[/ular|snake/i,"🐍","animal"],[/katak|frog/i,"🐸","animal"],[/rusa|deer/i,"🦌","animal"],[/panda/i,"🐼","animal"],[/koala/i,"🐨","animal"],[/serigala|wolf/i,"🐺","animal"],[/kelelawar|bat/i,"🦇","animal"],[/manusia|orang|pria|wanita|laki.?laki|perempuan|anak|ayah|ibu|human|person|man|woman|boy|girl/i,"🧑","human"]
-];let match=characterMap.find(([re])=>re.test(prompt));let characterEmoji=match?.[1]||"🧑";let characterType=match?.[2]||"human";return Array.from({length:count},(_,i)=>({title:["The beginning","Into the unknown","A discovery","The big moment","A new chapter","The ending"][i]||`Scene ${i+1}`,caption:chunks[i]||actions[i%actions.length],description:`${subject}. ${chunks[i]||places[i%places.length]}. Keep the same main character and visual identity throughout.`,style,index:i,palette:palettes[style]||palettes.cinematic,image:imageAsset,characterEmoji,characterType,motionMode:$("#motionMode")?.value||"auto",background:$("#backgroundSelect")?.value||"forest",customBackground:$("#customBackground")?.value?.trim()||""}))}
+];let found=characterMap.filter(([re])=>re.test(prompt)).slice(0,3);let match=found[0];let characterEmoji=match?.[1]||"🧑";let characterType=match?.[2]||"human";let characterList=found.length?found.map(v=>({emoji:v[1],type:v[2]})):[{emoji:"🧑",type:"human"}];return Array.from({length:count},(_,i)=>({title:["The beginning","Into the unknown","A discovery","The big moment","A new chapter","The ending"][i]||`Scene ${i+1}`,caption:chunks[i]||actions[i%actions.length],description:`${subject}. ${chunks[i]||places[i%places.length]}. Keep the same main character and visual identity throughout.`,style,index:i,palette:palettes[style]||palettes.cinematic,image:imageAsset,characterEmoji,characterType,characterList,motionMode:$("#motionMode")?.value||"auto",background:$("#backgroundSelect")?.value||"forest",customBackground:$("#customBackground")?.value?.trim()||""}))}
 function drawCharacter(x,cx,cy,r,phase,scene){
  const mode=scene.motionMode||"auto",type=scene.characterType||"human",emoji=scene.characterEmoji||"🧑";
  const walk=Math.sin(phase*Math.PI*4),bounce=Math.abs(Math.sin(phase*Math.PI*4))*r*.08;
@@ -41,6 +41,9 @@ function drawScene(c,scene,t,staticMode=false){let x=c.getContext("2d"),W=c.widt
  let cx=W*(.28+progress*.39),cy=H*.65+Math.sin(progress*Math.PI*2)*H*.025,r=Math.min(W,H)*.13;
  x.fillStyle="#111827";x.globalAlpha=.22;x.beginPath();x.ellipse(cx,cy+r*.72,r*.78,r*.2,0,0,Math.PI*2);x.fill();x.globalAlpha=1;
  drawCharacter(x,cx,cy,r,progress,scene);
+ // Render up to two additional detected characters so prompts with a group are represented.
+ const cast=(scene.characterList||[]).slice(1,3);
+ cast.forEach((person,i)=>{const side=i===0?-1:1;const companion={...scene,characterEmoji:person.emoji,characterType:person.type};drawCharacter(x,cx+side*r*1.35,cy+r*.04,r*.78,progress,companion)});
  // title panel
  x.fillStyle="#07101dcc";x.fillRect(W*.055,H*.76,W*.89,H*.17);x.fillStyle="#fff";x.font=`600 ${Math.round(H*.047)}px DM Sans`;x.fillText(scene.caption,W*.085,H*.835);x.fillStyle="#d5e1ee";x.font=`${Math.round(H*.022)}px DM Sans`;x.fillText(scene.title.toUpperCase(),W*.085,H*.885);
 }
@@ -74,46 +77,3 @@ showPage=function(page){originalShowPage(page);activateNav(page)};
 $("#ratioSelect").addEventListener("change",()=>{setCanvasRatio();if(scenes.length)drawScene(canvas,currentScene()||scenes[0],.5,true)});
 $("#generateBtn").onclick=buildStoryboard;$("#regenerateBtn").onclick=buildStoryboard;$("#playBtn").onclick=play;$("#restartBtn").onclick=()=>{elapsed=0;playing=false;cancelAnimationFrame(raf);$("#playBtn").textContent="▶";if(scenes.length){drawScene(canvas,scenes[0],0,true);$("#progress").style.width="0%";$("#currentTime").textContent="00:00"}};$("#exportBtn").onclick=exportVideo;$("#clearPrompt").onclick=()=>{$("#prompt").value="";updateCount()};$("#prompt").addEventListener("input",updateCount);function updateCount(){$("#charCount").textContent=$("#prompt").value.length+" / 1000"}document.querySelectorAll(".nav-item").forEach(b=>b.onclick=()=>showPage(b.dataset.page));$("#helpBtn").onclick=()=>showPage("guide");updateCount();setCanvasRatio();drawScene(canvas,{palette:palettes.cinematic,index:0,caption:"Your story starts here",title:"ANIMORA AI STUDIO"},.5,true);
 
-/* Real AI video generation through the secure Vercel API proxy. */
-(function setupRealAiEngine(){
- const button=document.getElementById("aiGenerateBtn");
- if(!button)return;
- const status=document.getElementById("aiEngineStatus");
- const quoteText=document.getElementById("aiEngineQuote");
- const video=document.getElementById("aiVideoResult");
- const download=document.getElementById("aiVideoDownload");
- const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- async function callApi(payload){
-  const response=await fetch("/api/shotstack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-  const data=await response.json().catch(()=>({error:"Respons server tidak terbaca."}));
-  if(!response.ok)throw new Error(data.error||data.message||("Server error "+response.status));
-  return data;
- }
- button.addEventListener("click",async()=>{
-  const prompt=document.getElementById("prompt")?.value.trim();
-  if(!prompt){status.textContent="Tulis ide video terlebih dahulu.";return;}
-  button.disabled=true;button.textContent="Memeriksa biaya…";quoteText.textContent="";status.textContent="Meminta estimasi biaya dari layanan AI…";
-  try{
-   const ratio=document.getElementById("ratioSelect")?.value||"16:9";
-   const quote=await callApi({action:"quote",prompt,length:5,ratio});
-   const credits=Number(quote.credits);
-   if(!Number.isFinite(credits))throw new Error("Layanan tidak mengembalikan estimasi biaya.");
-   quoteText.textContent="Estimasi: "+credits.toFixed(3)+" kredit untuk klip 5 detik. Kredit percobaan terbatas dan pembuatan AI memakai kredit.";
-   if(!window.confirm("Estimasi "+credits.toFixed(3)+" kredit untuk 1 klip AI 5 detik. Lanjutkan?")){status.textContent="Dibatalkan. Tidak ada kredit yang digunakan.";return;}
-   button.textContent="Mengirim pekerjaan…";status.textContent="Mengirim prompt ke mesin AI…";
-   const job=await callApi({action:"generate",prompt,length:5,ratio});
-   if(job.status==="done"&&job.url){video.src=job.url;video.style.display="block";download.href=job.url;download.style.display="inline-block";status.textContent="Video AI selesai dibuat." ;return;}
-   if(!job.id)throw new Error(job.error||"ID pekerjaan tidak diterima.");
-   status.textContent="AI sedang membuat video. Ini dapat memerlukan beberapa menit…";
-   for(let attempt=0;attempt<45;attempt++){
-    await wait(8000);
-    const result=await callApi({action:"status",jobId:job.id});
-    if(result.status==="done"&&result.url){video.src=result.url;video.style.display="block";download.href=result.url;download.style.display="inline-block";status.textContent="Video AI selesai dibuat.";return;}
-    if(result.status==="failed")throw new Error(result.error||"Generasi video gagal.");
-    status.textContent="AI masih memproses video… ("+(attempt+1)+"/45)";
-   }
-   status.textContent="Pekerjaan masih diproses. Coba lagi periksa beberapa saat kemudian.";
-  }catch(error){status.textContent="Belum berhasil: "+error.message;}
-  finally{button.disabled=false;button.textContent="✦ Generate real AI video";}
- });
-})();
