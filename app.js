@@ -51,8 +51,13 @@ function drawCharacter(x,cx,cy,r,phase,scene){
   x.fillStyle=body;x.beginPath();x.moveTo(r*.60,-r*.69);x.lineTo(r*.53,-r*.98);x.lineTo(r*.75,-r*.75);x.fill();
   x.fillStyle="#201b19";x.beginPath();x.arc(r*.84,-r*.55,r*.035,0,Math.PI*2);x.fill();
   x.fillStyle="#30201b";x.beginPath();x.arc(r*1.07,-r*.41,r*.045,0,Math.PI*2);x.fill();
-  // tail swings opposite the gait
-  limb(-r*.66,-r*.08,-r*.95+walk*r*.10,-r*.35,r*.15,light);
+  // tail swings opposite the gait; foxes get a large brush and white tip.
+  if(name==="🦊"){
+   x.fillStyle=body;x.beginPath();x.moveTo(-r*.58,-r*.10);x.quadraticCurveTo(-r*1.15,-r*.72,-r*1.48,-r*.20);x.quadraticCurveTo(-r*1.20,r*.28,-r*.70,r*.20);x.closePath();x.fill();
+   x.fillStyle="#f5e8d7";x.beginPath();x.ellipse(-r*1.40,-r*.20,r*.12,r*.16,-.45,0,Math.PI*2);x.fill();
+   x.fillStyle=body;x.beginPath();x.moveTo(r*.56,-r*.69);x.lineTo(r*.62,-r*1.02);x.lineTo(r*.82,-r*.73);x.fill();
+   x.fillStyle="#f4e2ce";x.beginPath();x.ellipse(r*1.02,-r*.42,r*.23,r*.105,-.08,0,Math.PI*2);x.fill();
+  }else{limb(-r*.66,-r*.08,-r*.95+walk*r*.10,-r*.35,r*.15,light);}
  }else{
   // Biped: upright torso, two swinging legs, two arms and a complete head.
   x.fillStyle=body;x.beginPath();x.roundRect(-r*.34,-r*.18,r*.68,r*.88,r*.22);x.fill();
@@ -81,6 +86,21 @@ function drawScene(c,scene,t,staticMode=false){let x=c.getContext("2d"),W=c.widt
  if(imageElement&&imageElement.complete&&imageElement.naturalWidth){let scale=Math.max(W/imageElement.width,H/imageElement.height),iw=imageElement.width*scale,ih=imageElement.height*scale,drift=staticMode?0:Math.sin(progress*Math.PI*2)*W*.018;x.save();x.globalAlpha=.76;x.drawImage(imageElement,(W-iw)/2+drift,(H-ih)/2,iw,ih);x.restore();let shade=x.createLinearGradient(0,0,0,H);shade.addColorStop(0,"#08111b44");shade.addColorStop(1,"#08111bcc");x.fillStyle=shade;x.fillRect(0,0,W,H)}
  // Environment presets
  const env=scene.background||"forest";
+ if(env==="forest"){
+  // Dense woodland: distant canopy, layered trees, trunks, shrubs and a forest floor.
+  const sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#8fc6a0");sky.addColorStop(.55,"#477d55");sky.addColorStop(1,"#183d2c");x.fillStyle=sky;x.fillRect(0,0,W,H);
+  for(let layer=0;layer<3;layer++){
+   const base=H*(.43+layer*.095),scale=.65+layer*.25;
+   for(let j=-1;j<11;j++){
+    const tx=j*W*.115+((layer%2)*W*.045),th=H*(.38+(j%3+3)%3*.055)*scale,tw=W*.105*scale;
+    x.fillStyle=["#315f42","#244d36","#183f2e"][layer];
+    x.beginPath();x.arc(tx+tw*.5,base-th*.72,tw*.72,0,Math.PI*2);x.arc(tx+tw*.12,base-th*.48,tw*.62,0,Math.PI*2);x.arc(tx+tw*.88,base-th*.48,tw*.62,0,Math.PI*2);x.fill();
+    x.fillStyle=["#70513a","#62452f","#503b2b"][layer];x.fillRect(tx+tw*.39,base-th*.48,tw*.22,th*.56);
+   }
+  }
+  x.fillStyle="#315d37";x.fillRect(0,H*.70,W,H*.30);
+  for(let q=0;q<36;q++){const qx=(q*173)%W,qy=H*.72+(q%7)*H*.035;x.fillStyle=q%3?"#477b42":"#6e994b";x.beginPath();x.ellipse(qx,qy, W*.018,H*.025,(q%4)*.4,0,Math.PI*2);x.fill()}
+ }
  if(env==="city"){x.fillStyle="#24354d";for(let b=0;b<9;b++){let bw=W*.07,bh=H*(.22+(b%4)*.09);x.fillRect(b*W*.115,H*.68-bh,bw,bh);x.fillStyle="#f7d58b";for(let wy=0;wy<3;wy++)for(let wx=0;wx<2;wx++)x.fillRect(b*W*.115+bw*.2+wx*bw*.38,H*.68-bh+wy*bh*.25,bw*.12,bh*.08);x.fillStyle="#24354d"}}
  if(env==="beach"){x.fillStyle="#e8c27d";x.fillRect(0,H*.68,W,H*.32);x.fillStyle="#4cabb7";x.fillRect(0,H*.62,W,H*.09)}
  if(env==="snow"){x.fillStyle="#d9e8f3";x.fillRect(0,H*.68,W,H*.32);for(let m=0;m<4;m++){x.fillStyle="#9bb8ce";x.beginPath();x.moveTo(m*W*.34,H*.7);x.lineTo(m*W*.34+W*.2,H*.22+(m%2)*H*.12);x.lineTo(m*W*.55,H*.7);x.fill()}}
@@ -92,8 +112,8 @@ function drawScene(c,scene,t,staticMode=false){let x=c.getContext("2d"),W=c.widt
  // glowing sun
  let sun=x.createRadialGradient(W*.78,H*.25,5,W*.78,H*.25,H*.45);sun.addColorStop(0,p[2]);sun.addColorStop(1,p[2]+"00");x.fillStyle=sun;x.fillRect(0,0,W,H);
  x.fillStyle=p[2];x.globalAlpha=.8;x.beginPath();x.arc(W*.78,H*.27,Math.min(W,H)*.105,0,Math.PI*2);x.fill();x.globalAlpha=1;
- // layered hills
- for(let k=0;k<3;k++){x.fillStyle=["#0a1827","#102b38","#17434a"][k];x.beginPath();x.moveTo(0,H*.68+k*35);for(let xx=0;xx<=W+20;xx+=20){let yy=H*(.68+k*.105)+Math.sin(xx/W*7+k*2+scene.index)*H*.035;x.lineTo(xx,yy)}x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fill()}
+ // Layered hills are used only for the snowy / open landscape presets; forest keeps its woodland floor.
+ if(env!=="forest"){for(let k=0;k<3;k++){x.fillStyle=["#0a1827","#102b38","#17434a"][k];x.beginPath();x.moveTo(0,H*.68+k*35);for(let xx=0;xx<=W+20;xx+=20){let yy=H*(.68+k*.105)+Math.sin(xx/W*7+k*2+scene.index)*H*.035;x.lineTo(xx,yy)}x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fill()}}
  // Character cue: render the requested animal instead of a generic smiley face.
  let cx=W*(.28+progress*.39),cy=H*.55+Math.sin(progress*Math.PI*2)*H*.012,r=Math.min(W,H)*.13;
  x.fillStyle="#111827";x.globalAlpha=.22;x.beginPath();x.ellipse(cx,cy+r*1.30,r*.78,r*.2,0,0,Math.PI*2);x.fill();x.globalAlpha=1;
