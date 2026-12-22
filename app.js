@@ -7,17 +7,74 @@ function makeScenes(prompt,count,style){let w=wordsFromPrompt(prompt),subject=w.
  [/tupai|squirrel/i,"🐿️","animal"],[/kucing|cat/i,"🐈","animal"],[/anjing|dog/i,"🐕","animal"],[/kelinci|rabbit|bunny/i,"🐇","animal"],[/burung|bird|elang|eagle|owl|burung hantu/i,"🦜","animal"],[/rubah|fox/i,"🦊","animal"],[/beruang|bear/i,"🐻","animal"],[/singa|lion/i,"🦁","animal"],[/harimau|tiger/i,"🐯","animal"],[/gajah|elephant/i,"🐘","animal"],[/kupu.?kupu|butterfly/i,"🦋","animal"],[/monyet|monkey/i,"🐒","animal"],[/kuda|horse/i,"🐎","animal"],[/sapi|cow/i,"🐄","animal"],[/domba|sheep/i,"🐑","animal"],[/kambing|goat/i,"🐐","animal"],[/babi|pig/i,"🐖","animal"],[/ayam|chicken|rooster/i,"🐓","animal"],[/bebek|duck/i,"🦆","animal"],[/ikan|fish/i,"🐠","animal"],[/lumba.?lumba|dolphin/i,"🐬","animal"],[/paus|whale/i,"🐳","animal"],[/penyu|kura.?kura|turtle/i,"🐢","animal"],[/ular|snake/i,"🐍","animal"],[/katak|frog/i,"🐸","animal"],[/rusa|deer/i,"🦌","animal"],[/panda/i,"🐼","animal"],[/koala/i,"🐨","animal"],[/serigala|wolf/i,"🐺","animal"],[/kelelawar|bat/i,"🦇","animal"],[/manusia|orang|pria|wanita|laki.?laki|perempuan|anak|ayah|ibu|human|person|man|woman|boy|girl/i,"🧑","human"]
 ];let found=characterMap.filter(([re])=>re.test(prompt)).slice(0,3);let match=found[0];let characterEmoji=match?.[1]||"🧑";let characterType=match?.[2]||"human";let characterList=found.length?found.map(v=>({emoji:v[1],type:v[2]})):[{emoji:"🧑",type:"human"}];return Array.from({length:count},(_,i)=>({title:["The beginning","Into the unknown","A discovery","The big moment","A new chapter","The ending"][i]||`Scene ${i+1}`,caption:chunks[i]||actions[i%actions.length],description:`${subject}. ${chunks[i]||places[i%places.length]}. Keep the same main character and visual identity throughout.`,style,index:i,palette:palettes[style]||palettes.cinematic,image:imageAsset,characterEmoji,characterType,characterList,motionMode:$("#motionMode")?.value||"auto",background:$("#backgroundSelect")?.value||"forest",customBackground:$("#customBackground")?.value?.trim()||""}))}
 function drawCharacter(x,cx,cy,r,phase,scene){
- const mode=scene.motionMode||"auto",type=scene.characterType||"human",emoji=scene.characterEmoji||"🧑";
- const walk=Math.sin(phase*Math.PI*4),bounce=Math.abs(Math.sin(phase*Math.PI*4))*r*.08;
+ const type=scene.characterType||"human";
+ const mode=scene.motionMode||"auto";
+ const quadruped=type==="animal" && mode!=="two";
+ const walk=Math.sin(phase*Math.PI*4);
+ const stride=walk*r*.30;
+ const bounce=Math.abs(Math.sin(phase*Math.PI*4))*r*.035;
+ const name=(scene.characterEmoji||"").trim();
+ const palette={
+  "🐿️":["#b96e32","#e7a66b"],"🐈":["#d38b52","#f2d4ad"],"🐕":["#a66b3f","#e5c39c"],
+  "🐇":["#eee6dc","#d99b9b"],"🦜":["#39a88a","#f0c34e"],"🦊":["#d87532","#f4d0a4"],
+  "🐻":["#875638","#c99b70"],"🦁":["#c98a32","#f0c36c"],"🐯":["#df8b32","#f3d19a"],
+  "🐘":["#84949a","#c6d0d2"],"🐒":["#98643f","#d5a16f"],"🐎":["#80533b","#d0a078"],
+  "🐄":["#eee8dc","#4a4140"],"🐑":["#e8e1d3","#b49a83"],"🐐":["#b7a38a","#e6d4b6"],
+  "🐖":["#e7a5a4","#f5d0c8"],"🐓":["#b64a38","#e8b84d"],"🦆":["#e5c34d","#f3e5aa"],
+  "🐠":["#e58c36","#f6d06f"],"🐬":["#719eae","#c6e1e8"],"🐳":["#568cae","#b9d9e9"],
+  "🐢":["#648b4d","#b2c77c"],"🐍":["#5e9a58","#b8d38c"],"🐸":["#61a85c","#c0df82"],
+  "🦌":["#a8754b","#e4c69a"],"🐼":["#e9e7df","#343434"],"🐨":["#9a9b91","#d5d2c8"],
+  "🐺":["#8a9299","#d1d6d8"],"🦇":["#5d526f","#b7a8c9"],"🧑":["#3979a5","#e7b58c"]
+ };
+ const colors=palette[name]|| (type==="human"?["#3979a5","#e7b58c"]:["#a8754b","#e3bd91"]);
+ const body=colors[0], light=colors[1];
+ const limb=(x1,y1,x2,y2,width,color)=>{x.save();x.strokeStyle=color;x.lineWidth=width;x.lineCap="round";x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();x.restore()};
  x.save();x.translate(cx,cy-bounce);
- if(mode==="four"&&type==="animal"){x.rotate(walk*.06)}
- else{x.rotate(walk*.025)}
- // A clear, animated character marker; body bob and sway make the motion visible.
- x.textAlign="center";x.textBaseline="middle";
- const bob=mode==="four"&&type==="animal"?r*.02:0;
- x.font=`${Math.round(r*2.5)}px "Noto Color Emoji","Apple Color Emoji",sans-serif`;
- x.fillText(emoji,0,-bob);
- // Ground shadow follows the character
+ if(quadruped){
+  // Four-legged animal: horizontal torso, neck, head, four independently stepping legs.
+  x.fillStyle=body;x.beginPath();x.ellipse(0,-r*.05,r*.76,r*.38,0,0,Math.PI*2);x.fill();
+  x.fillStyle=light;x.beginPath();x.ellipse(-r*.05,r*.02,r*.47,r*.19,0,0,Math.PI*2);x.fill();
+  const legXs=[-r*.48,-r*.20,r*.35,r*.58];
+  legXs.forEach((lx,i)=>{
+   const phaseOffset=i%2===0?1:-1;
+   const swing=stride*phaseOffset;
+   const kneeY=r*.36;
+   limb(lx,-r*.02,lx+swing*.45,kneeY,r*.105,body);
+   limb(lx+swing*.45,kneeY,lx+swing,kneeY+r*.26,r*.085,body);
+   limb(lx+swing,kneeY+r*.26,lx+swing+r*.12,kneeY+r*.26,r*.075,light);
+  });
+  // neck and head
+  limb(r*.48,-r*.12,r*.68,-r*.42,r*.23,body);
+  x.fillStyle=body;x.beginPath();x.arc(r*.76,-r*.49,r*.30,0,Math.PI*2);x.fill();
+  x.fillStyle=light;x.beginPath();x.ellipse(r*.91,-r*.40,r*.19,r*.12,0,0,Math.PI*2);x.fill();
+  // ears, eye, nose
+  x.fillStyle=body;x.beginPath();x.moveTo(r*.60,-r*.69);x.lineTo(r*.53,-r*.98);x.lineTo(r*.75,-r*.75);x.fill();
+  x.fillStyle="#201b19";x.beginPath();x.arc(r*.84,-r*.55,r*.035,0,Math.PI*2);x.fill();
+  x.fillStyle="#30201b";x.beginPath();x.arc(r*1.07,-r*.41,r*.045,0,Math.PI*2);x.fill();
+  // tail swings opposite the gait
+  limb(-r*.66,-r*.08,-r*.95+walk*r*.10,-r*.35,r*.15,light);
+ }else{
+  // Biped: upright torso, two swinging legs, two arms and a complete head.
+  x.fillStyle=body;x.beginPath();x.roundRect(-r*.34,-r*.18,r*.68,r*.88,r*.22);x.fill();
+  x.fillStyle=light;x.beginPath();x.arc(0,-r*.60,r*.34,0,Math.PI*2);x.fill();
+  // legs swing alternately; feet stay close to the ground
+  const hipY=r*.62;
+  [-1,1].forEach((side,i)=>{
+   const swing=stride*(i===0?1:-1);
+   limb(side*r*.15,hipY,side*r*.15+swing*.55,r*1.02,r*.12,body);
+   limb(side*r*.15+swing*.55,r*1.02,side*r*.15+swing,r*1.34,r*.10,body);
+   limb(side*r*.15+swing,r*1.34,side*r*.15+swing+r*.12,r*1.34,r*.08,light);
+  });
+  // arms counter-swing against legs
+  [-1,1].forEach((side,i)=>{
+   const swing=stride*(i===0?-1:1);
+   limb(side*r*.29,-r*.03,side*r*.48+swing*.45,r*.42,r*.105,body);
+   limb(side*r*.48+swing*.45,r*.42,side*r*.49+swing,r*.70,r*.085,light);
+  });
+  // face
+  x.fillStyle="#30201b";x.beginPath();x.arc(-r*.12,-r*.65,r*.035,0,Math.PI*2);x.arc(r*.12,-r*.65,r*.035,0,Math.PI*2);x.fill();
+  x.strokeStyle="#754c3b";x.lineWidth=r*.025;x.beginPath();x.arc(0,-r*.54,r*.09,.15,Math.PI-.15);x.stroke();
+ }
  x.restore();
 }
 function drawScene(c,scene,t,staticMode=false){let x=c.getContext("2d"),W=c.width,H=c.height,p=scene?.palette||palettes.cinematic,progress=staticMode?.5:((t%1)+1)%1;let g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,p[0]);g.addColorStop(1,p[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
